@@ -13,6 +13,7 @@ import type {
   StudentSearchResponse,
 } from "@/types";
 import { getToken } from "@/lib/auth";
+import { normalizeLoginResponse } from "@/lib/login-contract";
 
 const API_BASE_URL =
   typeof window !== "undefined"
@@ -47,13 +48,16 @@ function createApiClient(): AxiosInstance {
 
   client.interceptors.response.use(
     (response) => response,
-    (error: AxiosError<{ message?: string }>) => {
+    (error: AxiosError<{ message?: string; error?: string; code?: string }>) => {
       const apiError: ApiError = {
         message:
+          (error.response?.status === 429 ? "Too many login attempts. Please try again later." : undefined) ??
           error.response?.data?.message ??
+          error.response?.data?.error ??
           error.message ??
           "An unexpected error occurred",
         status: error.response?.status,
+        code: error.response?.data?.code,
       };
       return Promise.reject(apiError);
     }
@@ -106,11 +110,11 @@ export async function registerStudent(
 export async function loginStudent(
   payload: LoginPayload
 ): Promise<LoginResponse> {
-  const response = await api.post<LoginResponse>(
+  const response = await api.post<unknown>(
     "/api/external/login",
     payload
   );
-  return response.data;
+  return normalizeLoginResponse(response.data);
 }
 
 export async function getCurrentStudent(): Promise<Student> {

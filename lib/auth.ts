@@ -1,9 +1,10 @@
 import { decodeJwt } from "jose";
-import type { AuthUser } from "@/types";
+import type { AuthUser, LoginStudent } from "@/types";
 
 const TOKEN_KEY = "it_register_auth_token";
 const REMEMBER_KEY = "it_register_remember_me";
 const AUTH_COOKIE = "auth_token";
+const PROFILE_KEY = "it_register_auth_profile";
 
 const isBrowser = typeof window !== "undefined";
 
@@ -12,10 +13,17 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export function setToken(token: string, rememberMe = true): void {
+export function setToken(token: string, rememberMe = true, student?: LoginStudent): void {
   if (!isBrowser) return;
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(REMEMBER_KEY, String(rememberMe));
+  if (student) {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({
+      studentCode: student.studentCode, fullName: student.fullName, email: student.email,
+    }));
+  } else {
+    localStorage.removeItem(PROFILE_KEY);
+  }
 
   const maxAge = rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24;
   document.cookie = `${AUTH_COOKIE}=${token}; path=/; max-age=${maxAge}; SameSite=Lax`;
@@ -25,6 +33,7 @@ export function removeToken(): void {
   if (!isBrowser) return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(REMEMBER_KEY);
+  localStorage.removeItem(PROFILE_KEY);
   document.cookie = `${AUTH_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
 }
 
@@ -42,7 +51,7 @@ export function decodeToken(token: string): AuthUser | null {
       email: (payload.email as string) ?? "",
       exp: (payload.exp as number) ?? 0,
       iat: (payload.iat as number) ?? 0,
-      sub: payload.sub,
+      sub: payload.sub ?? (typeof payload.userId === "string" ? payload.userId : undefined),
     };
   } catch {
     return null;
@@ -59,7 +68,16 @@ export function isTokenValid(token: string | null): boolean {
 export function getAuthUser(): AuthUser | null {
   const token = getToken();
   if (!isTokenValid(token)) return null;
-  return decodeToken(token!);
+  const user = decodeToken(token!);
+  if (!user) return null;
+  // Display metadata only. Protected APIs independently validate the signed token.
+  try {
+    const profile = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null");
+    if (profile?.email === user.email && typeof profile.studentCode === "string" && typeof profile.fullName === "string") {
+      return { ...user, studentCode: profile.studentCode, fullName: profile.fullName };
+    }
+  } catch { /* Ignore stale display metadata. */ }
+  return user;
 }
 
 export function getAuthCookieName(): string {

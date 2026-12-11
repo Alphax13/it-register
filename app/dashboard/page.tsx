@@ -42,12 +42,12 @@ export default function DashboardPage() {
             address: "",
             guardianName: "",
             guardianPhone: "",
-            yearLevel: 1,
-            section: "A",
-            classGroupLabel: "1",
-            academicYear: "2568",
-            cohortYear: "2568",
-            type: "student",
+            yearLevel: 0,
+            section: "",
+            classGroupLabel: "",
+            academicYear: "",
+            cohortYear: "",
+            type: "",
           });
         }
       } finally {

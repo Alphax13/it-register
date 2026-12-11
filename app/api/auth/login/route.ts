@@ -66,6 +66,9 @@ export async function POST(request: Request) {
     if (status === 429) {
       return fail(429, "Too many login attempts");
     }
+    if (status === 403) {
+      return fail(403, "Please change your password in EduTrack first");
+    }
     if (status === 400 || status === 401 || status === 404) {
       return fail(401, "Invalid email or password");
     }

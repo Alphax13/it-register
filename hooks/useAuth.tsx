@@ -60,7 +60,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           throw new Error(response.message ?? "Login failed");
         }
 
-        setToken(response.data.token, data.rememberMe);
+        if (!isTokenValid(response.data.token)) {
+          throw new Error("Invalid or expired login token");
+        }
+        setToken(response.data.token, data.rememberMe, response.data.student);
         const authUser = getAuthUser();
         setUser(authUser);
         router.push("/dashboard");

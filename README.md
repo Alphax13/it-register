@@ -1,5 +1,41 @@
 # IT Register
 
+### External Login compatibility
+
+`lib/login-contract.ts` normalizes EduTrack's successful `{ success, token, user }`
+response to the existing IT Register `{ success, data: { token, student } }`
+contract. Both the website login and `POST /api/auth/login` use this adapter;
+the latter still returns only the student's code, full name and email to the
+calling website. The adapter also accepts the previous nested response format.
+
+The browser retains minimal student display metadata alongside its existing
+token so student codes survive reloads even when EduTrack's JWT contains
+`userId` rather than student-specific claims. This metadata does not authorize
+API requests. `GET /api/external/students/me` verifies the bearer token with
+EduTrack's existing `/api/external/auth/validate-token` endpoint before fetching
+that verified user's profile from `/api/external/users/{id}`. A client-supplied
+user ID is never used to choose the account. Unavailable academic/profile fields
+remain empty rather than using invented values.
+
+`EDUTRACK_API_KEY` is mandatory on the IT Register server. The proxy no longer
+falls back to a hardcoded sample key; missing configuration returns 503. Keep
+the key out of public environment variables and client-side requests. Upstream
+`error` messages and HTTP 429 are now handled by the client, and the proxy
+preserves `Retry-After` and disables response caching.
+
+Validation commands (Node.js 24 used for the native TypeScript test imports):
+
+```powershell
+npm run test:auth
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The existing profile-edit UI remains unchanged. This patch implements the
+authenticated read endpoint only; saving profile changes still requires a
+compatible authorized update endpoint in EduTrack and is outside the login fix.
+
 ## คู่มือเชื่อมระบบล็อกอินสำหรับเว็บไซต์อื่น
 
 เว็บไซต์อื่นสามารถให้นักศึกษาเข้าสู่ระบบด้วยอีเมลและรหัสผ่านบัญชี EduTrack เดิมได้ โดยให้ backend ของเว็บไซต์เรียก `POST /api/auth/login` บน IT Register เมื่อ EduTrack ยืนยันบัญชีสำเร็จ IT Register จะส่งข้อมูลนักศึกษากลับมาให้ backend ของเว็บไซต์สร้างเซสชันของตัวเอง

@@ -59,12 +59,14 @@ export interface LoginPayload {
 
 export interface LoginResponse {
   success: boolean;
-  message: string;
+  message?: string;
   data?: {
     token: string;
-    student: Student;
+    student: LoginStudent;
   };
 }
+
+export type LoginStudent = Pick<Student, "studentCode" | "fullName" | "email"> & Partial<Student>;
 
 export interface StudentSearchResponse {
   success: boolean;
@@ -80,6 +82,7 @@ export interface StudentSearchResponse {
 export interface ApiError {
   message: string;
   status?: number;
+  code?: string;
 }
 
 export interface AuthUser {

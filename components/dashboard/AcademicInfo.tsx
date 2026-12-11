@@ -15,31 +15,31 @@ const infoItems = [
     key: "yearLevel",
     label: "Year Level",
     icon: BookOpen,
-    format: (s: Student) => `Year ${s.yearLevel}`,
+    format: (s: Student) => s.yearLevel ? `Year ${s.yearLevel}` : "—",
   },
   {
     key: "section",
     label: "Section",
     icon: Users,
-    format: (s: Student) => `Section ${s.section}`,
+    format: (s: Student) => s.section ? `Section ${s.section}` : "—",
   },
   {
     key: "classGroup",
     label: "Class Group",
     icon: Users,
-    format: (s: Student) => `Group ${s.classGroupLabel}`,
+    format: (s: Student) => s.classGroupLabel ? `Group ${s.classGroupLabel}` : "—",
   },
   {
     key: "academicYear",
     label: "Academic Year",
     icon: Calendar,
-    format: (s: Student) => s.academicYear,
+    format: (s: Student) => s.academicYear || "—",
   },
   {
     key: "cohortYear",
     label: "Cohort Year",
     icon: Calendar,
-    format: (s: Student) => s.cohortYear,
+    format: (s: Student) => s.cohortYear || "—",
   },
 ] as const;
 
